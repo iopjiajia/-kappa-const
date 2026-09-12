@@ -1,0 +1,79 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+# ==========================================
+# 1. 物理参数 (轻空穴 Light Hole)
+# ==========================================
+# 演化时间上限：1.0 * 10^-12 秒 (1 皮秒)
+t_max = 1.0e-12 
+# 1 皮秒内采样点
+N_points = 5000 
+t = np.linspace(0, t_max, N_points)
+
+# 频率参数 (rad/s) - 带隙能量差相同，频率一致
+omega_real = 1.847e14  
+omega_imag = 2.18e10   
+
+# 轻空穴的速度分量 (m/s)
+# 质量更轻，漂移更快；干涉更弱，振幅更小
+drift_velocity = 7.6027e5  # 宏观中心漂移速度 (~7.6 * 10^5 m/s)
+v_zb_initial = 5.5         # 纯 ZB 振荡的初始微观幅度 (~5.5 m/s)
+
+# ==========================================
+# 2. 动力学演化计算
+# ==========================================
+# 速度计算
+v_zb_transient = v_zb_initial * np.exp(omega_imag * t) * np.cos(omega_real * t)
+velocity = drift_velocity + v_zb_transient
+
+# 位置计算
+x_drift = drift_velocity * t
+x_zb_transient = (v_zb_initial / omega_real) * np.exp(omega_imag * t) * np.sin(omega_real * t)
+position = x_drift + x_zb_transient
+
+# ==========================================
+# 3. 缩放处理 (匹配论文图表规范)
+# ==========================================
+# 位置缩放：转换为 10^-4 m
+position_scaled = position * 1e4 
+# 速度缩放：转换为 10^5 m/s (论文标准)
+velocity_scaled = velocity / 1e5 
+drift_scaled = drift_velocity / 1e5
+
+# ==========================================
+# 4. 绘制高质量图表
+# ==========================================
+plt.rcParams.update({
+    "font.family": "serif",
+    "font.size": 12,
+    "axes.labelsize": 14,
+    "axes.titlesize": 16,
+    "xtick.labelsize": 12,
+    "ytick.labelsize": 12,
+})
+
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 8), dpi=150)
+
+# --- 绘制位置图 x(t) ---
+ax1.plot(t * 1e12, position_scaled, color='blue', linewidth=2.0)
+ax1.set_ylabel(r"Position ($10^{-4}$ m)")
+ax1.grid(True, linestyle=':', alpha=0.7)
+ax1.set_xlim(0, 1.0)
+
+# --- 绘制速度图 v_x(t) ---
+ax2.plot(t * 1e12, velocity_scaled, color='#d62728', linewidth=1.0)
+ax2.set_xlabel(r"t ($10^{-12}$s)") 
+ax2.set_ylabel(r"$v_{x_2}$ ($10^5\ \mathrm{m/s}$)")
+ax2.grid(True, linestyle=':', alpha=0.7)
+ax2.set_xlim(0, 1.0)
+
+# 强制关闭科学计数法偏移，手动设置完美的显示范围
+ax2.ticklabel_format(useOffset=False, style='plain', axis='y')
+
+# ⚠️ 针对轻空穴的极小振幅进行 Y 轴范围调整
+# 设定 y 轴范围：中心 7.6027，上下浮动 0.0001 (即 10 m/s)，完美展示微小振荡
+ax2.set_ylim(drift_scaled - 0.0001, drift_scaled + 0.0001)
+
+# 强行增加子图之间的垂直间距，防止文字打架
+plt.tight_layout(h_pad=3.5)
+plt.show()
